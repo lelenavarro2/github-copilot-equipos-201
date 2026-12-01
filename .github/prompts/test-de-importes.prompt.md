@@ -11,5 +11,7 @@ Reglas:
   (pedido de referencia PED-2026-0107: 133,70 € = 13370 céntimos).
 - Cubre como mínimo: un caso normal, 0, un importe de un céntimo, un importe grande y un negativo (reembolso).
 - Cada `expect` compara con un valor exacto que hayas calculado tú, no con lo que devuelva la función.
+- Si el resultado es un texto con formato de moneda, `Intl` separa la cifra y el `€` con un espacio de no
+  separación (U+00A0): escríbelo como ` `, no como un espacio normal.
 - Ejecuta solo ese test con `npx vitest run <ruta del test>` desde `teatralia/` y enséñame la salida.
 - Si un test falla, no cambies la función: dime si el fallo está en el test o en la función y por qué.
