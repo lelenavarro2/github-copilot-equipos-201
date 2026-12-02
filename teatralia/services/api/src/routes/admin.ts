@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
-import { pool } from '../db.js';
+import { pool, withTransaction } from '../db.js';
 import { HttpError } from '../errors.js';
 import { enqueueEmail } from '../queue.js';
 import { refundOrder, type RefundReason } from '../orders/refunds.js';
@@ -174,7 +174,7 @@ export async function adminRoutes(app: FastifyInstance) {
     );
     if (!o.rows[0]) throw new HttpError(404, 'pedido no encontrado');
     const tickets = await pool.query(
-      `SELECT id, kind, seat_id, pass_type_id, price_cents, fee_cents, status, checked_in_at
+      `SELECT id, kind, seat_id, pass_type_id, price_cents, fee_cents, status, checked_in_at, holder_name
          FROM tickets WHERE order_id = $1 ORDER BY id`,
       [req.params.id],
     );
@@ -183,6 +183,43 @@ export async function adminRoutes(app: FastifyInstance) {
       [req.params.id],
     );
     return { ...o.rows[0], tickets: tickets.rows, refunds: refunds.rows };
+  });
+
+  app.put<{
+    Params: { id: string; ticket_id: string };
+    Body: { holder_name?: string };
+  }>('/api/admin/orders/:id/tickets/:ticket_id/holder', async (req) => {
+    const t = await adminOf(req);
+    const holderName = req.body?.holder_name;
+    if (typeof holderName !== 'string') {
+      throw new HttpError(400, 'el nombre del titular debe tener entre 3 y 80 caracteres');
+    }
+    const trimmedName = holderName.trim();
+    const nameLength = [...trimmedName].length;
+    if (nameLength < 3 || nameLength > 80) {
+      throw new HttpError(400, 'el nombre del titular debe tener entre 3 y 80 caracteres');
+    }
+
+    return withTransaction(async (db) => {
+      const ticket = await db.query(
+        `SELECT k.id, k.status, e.starts_at
+           FROM tickets k
+           JOIN orders o ON o.id = k.order_id
+           JOIN events e ON e.id = k.event_id
+          WHERE o.id = $1 AND k.id = $2 AND o.tenant_id = $3
+          FOR UPDATE OF k`,
+        [req.params.id, req.params.ticket_id, t.id],
+      );
+      const row = ticket.rows[0];
+      if (!row) throw new HttpError(404, 'entrada no encontrada');
+      if (row.status !== 'valid') throw new HttpError(409, 'la entrada no está en estado válido');
+      if (new Date(row.starts_at).getTime() <= Date.now()) {
+        throw new HttpError(409, 'el evento ya ha empezado');
+      }
+
+      await db.query('UPDATE tickets SET holder_name = $1 WHERE id = $2', [trimmedName, row.id]);
+      return { order_id: req.params.id, ticket_id: row.id, holder_name: trimmedName };
+    });
   });
 
   app.post<{ Params: { id: string }; Body: { reason: RefundReason; ticket_ids?: string[] } }>(
