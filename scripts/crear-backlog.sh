@@ -11,7 +11,15 @@ for f in teatralia/docs/backlog/TEA-*.md; do
   etiquetas=$(sed -n 's/^etiquetas: \[\(.*\)\]$/\1/p' "$f")
   cuerpo=$(awk 'BEGIN{n=0} /^---$/{n++; next} n>=2' "$f")
   if grep -Fxq "$id · $titulo" <<<"$existentes"; then echo "ya existe: $id"; continue; fi
-  for e in ${etiquetas//,/ }; do gh label create "$e" -R "$repo" --force >/dev/null 2>&1 || true; done
-  gh issue create -R "$repo" --title "$id · $titulo" --body "$cuerpo" --label "$etiquetas" >/dev/null
+  IFS=',' read -r -a etiquetas_array <<<"$etiquetas"
+  etiquetas_issue=()
+  for etiqueta in "${etiquetas_array[@]}"; do
+    etiqueta="${etiqueta#"${etiqueta%%[![:space:]]*}"}"
+    etiqueta="${etiqueta%"${etiqueta##*[![:space:]]}"}"
+    [[ -z "$etiqueta" ]] && continue
+    gh label create "$etiqueta" -R "$repo" --force >/dev/null 2>&1 || true
+    etiquetas_issue+=(--label "$etiqueta")
+  done
+  gh issue create -R "$repo" --title "$id · $titulo" --body "$cuerpo" "${etiquetas_issue[@]}" >/dev/null
   echo "creado: $id · $titulo"
 done
