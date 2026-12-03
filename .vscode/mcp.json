@@ -10,8 +10,8 @@
       "command": "node",
       "args": ["${workspaceFolder}/teatralia/tools/mcp-teatralia/server.ts"],
       "env": {
-        // La misma base de datos que usa la API (en el Codespace ya está exportada)
-        "DATABASE_URL": "${env:DATABASE_URL}"
+        // URL de desarrollo del servicio Postgres en el Dev Container.
+        "DATABASE_URL": "postgres://teatralia:teatralia@postgres:5432/teatralia"
       }
     },
 

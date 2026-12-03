@@ -494,7 +494,7 @@ Cómo se lee: los números coinciden. El orden por fallidos absolutos deja arrib
 | Síntoma | Causa probable | Cómo arreglarlo |
 |---------|----------------|-----------------|
 | `Cannot find package '@modelcontextprotocol/sdk'` al arrancar | No se instalaron las dependencias del servidor | `npm --prefix teatralia/tools/mcp-teatralia install --no-audit --no-fund` |
-| `mcp-teatralia: falta la variable DATABASE_URL` en el **Output** | VS Code no recibe la variable (fuera del Codespace) | Exporta `DATABASE_URL` antes de abrir VS Code, o pon la URL en el `env` de tu copia local de `.vscode/mcp.json` sin subirla |
+| `mcp-teatralia: falta la variable DATABASE_URL` en el **Output** | La configuración local de MCP no proporciona la variable | En el Dev Container, usa la URL de desarrollo configurada en `.vscode/mcp.json`. Fuera del Dev Container, pon la URL correcta en tu copia local de ese fichero y no la subas |
 | Copilot no llama a las herramientas | Chat en modo Ask o Edit, o herramientas desmarcadas | Modo **Agent** y **Configure Tools…** con el grupo `teatralia` marcado |
 | La herramienta nueva del reto no aparece | El servidor sigue corriendo con el código anterior | **MCP: List Servers** → `teatralia` → **Restart Server** |
 | `role "teatralia_lectura" already exists` | Ya creaste el rol (los roles sobreviven a `make db-reset`) | Ejecuta solo los dos `GRANT` |
