@@ -15,17 +15,20 @@ function useAdmin<T>(path: string) {
 const storefrontOrigin = () => location.origin.replace(/5174/, '5173');
 
 export function Events() {
-  const { data, error } = useAdmin<{ id: string; title: string; venue: string; starts_at: string; sold: number }[]>('/events');
+  const { data, error } = useAdmin<
+    { id: string; title: string; venue: string; city: string; category: string; starts_at: string; sold: number }[]
+  >('/events');
   return (
     <section className="card">
       <h2>Eventos</h2>
       {error && <p role="alert">{error}</p>}
       <table>
-        <thead><tr><th>Evento</th><th>Fecha</th><th>Vendidas</th><th></th></tr></thead>
+        <thead><tr><th>Evento</th><th>Categoría</th><th>Fecha</th><th>Vendidas</th><th></th></tr></thead>
         <tbody>
           {data?.map((e) => (
             <tr key={e.id}>
-              <td><strong>{e.title}</strong><br /><small>{e.id} · {e.venue}</small></td>
+              <td><strong>{e.title}</strong><br /><small>{e.id} · {e.venue} · {e.city}</small></td>
+              <td>{e.category}</td>
               <td>{formatDate(e.starts_at)}</td>
               <td>{e.sold}</td>
               <td><a href={`#/eventos/${e.id}`}>Editar página</a></td>
